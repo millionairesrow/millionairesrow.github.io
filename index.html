@@ -597,15 +597,16 @@ const myEntry=()=>S.me.id?S.roster.find(r=>r.uid===S.me.id)||null:null;
 const myRep=()=>{const e=myEntry();return e?e.rep:null};
 const role=()=>S.me.admin?'admin':(myEntry()||{}).role||'guest';
 const priv=()=>S.me.admin||role()==='leader'||role()==='sublead';
+const canSee=k=>k==='admin'?!!S.me.admin:k==='team'?priv():true;
 
 /* ---------- navigation ---------- */
 const ICON={dashboard:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',dailies:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0',team:'M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0m2-6a6 6 0 016 6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',help:'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.5-11.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5m0 3h.01'};
 const NAV=[['dashboard','Dashboard'],['dailies','Log Dailies'],['profile','Profile'],['team','Team'],['admin','Admin'],['help','Help / FAQ']];
 let navSig='';
-function drawNav(){const sig=S.page+'|'+(S.me.admin?1:0),boot=!navSig;if(sig!==navSig){navSig=sig;navEl.replaceChildren(...NAV.filter(n=>n[0]!=='admin'||S.me.admin).map(([k,t])=>{const a=el('a',{href:'#'+k,'aria-current':S.page===k?'page':null});const s=sv('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'},sv('path',{d:ICON[k]}));a.append(s,t);return a}));if(boot){navEl.classList.add('boot');setTimeout(()=>navEl.classList.remove('boot'),1400)}}
+function drawNav(){const sig=S.page+'|'+(S.me.admin?1:0)+'|'+(priv()?1:0),boot=!navSig;if(sig!==navSig){navSig=sig;navEl.replaceChildren(...NAV.filter(n=>canSee(n[0])).map(([k,t])=>{const a=el('a',{href:'#'+k,'aria-current':S.page===k?'page':null});const s=sv('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'},sv('path',{d:ICON[k]}));a.append(s,t);return a}));if(boot){navEl.classList.add('boot');setTimeout(()=>navEl.classList.remove('boot'),1400)}}
  const last=S.sales[S.sales.length-1];
- footEl.replaceChildren(el('span',{class:'livechip'},el('i',{class:'live'}),'Live board'),el('span',{},S.me.admin?'Signed in as admin'+(myRep()?' · '+myRep():''):role()==='guest'?'Viewing team totals':'Signed in as '+(myRep()||'agent')),last?el('span',{},'Sales through ',el('b',{},last.id+' · '+fmtShort(last.d)+', '+fmtTime(last.t))):null)}
-function route(){const h=(location.hash||'').replace('#','');S.page=NAV.some(n=>n[0]===h)&&(h!=='admin'||S.me.admin||!S.booted)?h:'dashboard'}
+ footEl.replaceChildren(...[el('span',{class:'livechip'},el('i',{class:'live'}),'Live board'),el('span',{},S.me.admin?'Signed in as admin'+(myRep()?' · '+myRep():''):role()==='guest'?'Viewing team totals':'Signed in as '+(myRep()||'agent')),last?el('span',{},'Sales through ',el('b',{},last.id+' · '+fmtShort(last.d)+', '+fmtTime(last.t))):null].filter(Boolean))}
+function route(){const h=(location.hash||'').replace('#','');S.page=NAV.some(n=>n[0]===h)&&(canSee(h)||!S.booted||(h==='team'&&!S.loaded.roster))?h:'dashboard'}
 let freshT=0;function fresh(){main.classList.add('fresh');clearTimeout(freshT);freshT=setTimeout(()=>main.classList.remove('fresh'),1300)}
 addEventListener('hashchange',()=>{route();fresh();render();scrollTo(0,0)});
 main.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;const b=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-b.left)+'px');c.style.setProperty('--my',(e.clientY-b.top)+'px')});
@@ -617,7 +618,7 @@ colEl.addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(paint,60
 colEl.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||calm())return;const c=e.target.closest&&e.target.closest('.tile');if(!c)return;const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;c.style.transform='perspective(700px) rotateX('+(-y*7).toFixed(2)+'deg) rotateY('+(x*7).toFixed(2)+'deg) translateY(-3px)'});
 colEl.addEventListener('pointerout',e=>{const c=e.target.closest&&e.target.closest('.tile');if(c&&!c.contains(e.relatedTarget))c.style.transform=''});
 function render(){const pos=new Map();main.querySelectorAll('[data-flip]').forEach(r=>{const b=r.getBoundingClientRect();pos.set(r.dataset.flip,[b.left,b.top])});
- document.body.dataset.mode=lookNow();
+ document.body.dataset.mode=lookNow();if(S.booted&&S.page==='team'&&S.loaded.roster&&!priv())S.page='dashboard';
  drawNav();drawTools();drawTop();drawTicker();preEl.replaceChildren(...(S.page==='dashboard'?dashTop():[]));
  const out=[].concat((PAGES[S.page]||PAGES.dashboard)()).flat(Infinity).filter(Boolean);
  main.replaceChildren(...out);flip(pos);runCounts()}
@@ -987,7 +988,7 @@ function myCommitK(rep){const e=onRoster(rep),c=e?+e.commit||0:0;if(!c)return nu
 function highlightsCard(){if(!S.sales.length)return null;const t=today(),days=[...new Set(S.sales.map(x=>x.d))].sort(),d=days.includes(t)?t:days[days.length-1],list=S.sales.filter(x=>x.d===d),big=list.reduce((a,b)=>b.amt>a.amt?b:a),most=board(list).sort((a,b)=>b.n-a.n||b.total-a.total)[0],first=list[0],last=list[list.length-1],prev=days.filter(x=>x<d),avg=prev.length?S.sales.reduce((x,q)=>x+(q.d<d?q.amt:0),0)/prev.length:0,tot=sum(list),ws=weekStart(d),seen=new Set(S.sales.filter(x=>x.d>=ws&&x.d<d).map(x=>x.rep)),fresh=[...new Set(list.map(x=>x.rep))].filter(n=>!seen.has(n));
  return el('section',{class:'card'},el('h2',{},el('span',{},(d===t?'Today’s highlights':'Highlights')+' · ',el('em',{},fmtDay(d)))),el('div',{class:'kpis',style:'grid-template-columns:repeat(auto-fit,minmax(180px,1fr))'},K('Biggest sale',usd(big.amt),fn(big.rep)+' · '+fmtTime(big.t)),K('Most sales',plural(most.n,'sale'),fn(most.rep)+' · '+usd(most.total)),K('Opened the board',fn(first.rep),fmtTime(first.t)+' · '+usd(first.amt)),K('Latest sale',fn(last.rep),fmtTime(last.t)+' · '+usd(last.amt)),K('First sale of their week',fresh.length?plural(fresh.length,'agent'):'—',fresh.slice(0,3).map(fn).join(', ')+(fresh.length>3?' and '+(fresh.length-3)+' more':'')),avg?K('Against an average day',(tot>=avg?'▲ ':'▼ ')+Math.abs(Math.round((tot-avg)/avg*100))+'%',usd(tot)+' vs '+usd(avg)):null))}
 function palette(){const items=[],go=h=>()=>{if(location.hash==='#'+h)render();else location.hash='#'+h};
- NAV.filter(n=>n[0]!=='admin'||S.me.admin).forEach(n=>items.push(['Go to '+n[1],go(n[0])]));
+ NAV.filter(n=>canSee(n[0])).forEach(n=>items.push(['Go to '+n[1],go(n[0])]));
  [['Today','today',0],['This week','week',0],['Last week','week',1],['This month','month',0],['Year to date','ytd',0]].forEach(q=>items.push(['Leaderboard: '+q[0],()=>{S.range={kind:q[1],off:q[2]};S.showAll=false;go('dashboard')()}]));
  items.push(['Replay today’s sales',replay],['Replay the last sale',()=>{const l=S.all[S.all.length-1];if(l)announce(l,{replay:true})}],['Switch between light and dark',toggleLook]);
  if(priv())repNames().forEach(n=>items.push(['Open '+n+'’s profile',()=>openAgent(n)]));

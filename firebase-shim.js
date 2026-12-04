@@ -81,7 +81,7 @@ onAuthStateChanged(auth, async u => {
   show(h('h1', {}, 'Sales Hub'), h('p', {}, 'Checking your access…'));
   // Only the admin is allowed to read this spot, so being able to read it is what makes this person the admin.
   // (The admin's address lives in the Firestore rules, not in this public file.)
-  try { await getDoc(doc(fs, 'mine', '__admin_check__')); isAdmin = true; } catch (e) { isAdmin = false; }
+  try { await getDoc(doc(fs, 'mine', 'admin-check')); isAdmin = true; } catch (e) { isAdmin = false; }
   if (me !== u) return;
   setDoc(doc(fs, 'profiles', u.uid), { name: u.displayName || '', email: u.email || '', avatarUrl: u.photoURL || '', seenAt: new Date().toISOString() }, { merge: true }).catch(() => {});
   if (isAdmin) { enter(); return; }

@@ -167,6 +167,21 @@ function keepMembers() {
   onSnapshot(collection(fs, 'members'), q => { members = new Set(q.docs.map(d => d.id)); run(); }, () => {});
 }
 
+/* ---------- Resources: the pages' code and the scripts are kept in the database, so only approved, signed-in people can load them ---------- */
+async function loadContent() {
+  const st = { res: false, scripts: false };
+  for (const [id, key, there] of [['scripts', 'scripts', () => !!window.MR_SCRIPTS], ['resources', 'res', () => !!window.MR_RES]]) {
+    try {
+      const snap = await getDoc(doc(fs, 'content', id));
+      const d = snap.exists() ? (snap.data() || {}) : {};
+      if (d.js) { const el = document.createElement('script'); el.textContent = String(d.js); document.head.appendChild(el); st[key] = there(); st[key + 'At'] = d.at || ''; }
+    } catch (e) { st.err = true; }
+  }
+  FB.res = st;
+  if (st.res && FB.onRes) { try { FB.onRes(); } catch (e) {} }
+  return st;
+}
+
 function enter() {
   if (entered) return; entered = true;
   const user = {
@@ -177,8 +192,9 @@ function enter() {
   const downloads = { save: async ({ filename, data }) => { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = h('a', { href: url, download: filename || 'download' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000); return { status: 'saved' }; } };
   const ns = { db: { doc: mkDoc, collection: mkCol }, user, mcp: null, downloads };
   FB.use = n => Promise.resolve(ns[n] || null);
-  window.claude.use = FB.use;
-  (FB.q || []).splice(0).forEach(([n, r]) => r(ns[n] || null));
+  const open = () => { window.claude.use = FB.use; (FB.q || []).splice(0).forEach(([n, r]) => r(ns[n] || null)); };
+  // Load the Resources pages first, so a new agent's To-Do's hold applies from the first screen, but never wait more than 5 seconds for them.
+  Promise.race([loadContent(), new Promise(r => setTimeout(r, 5000))]).then(open, open);
   onSnapshot(doc(fs, 'config', 'main'), s => { const u = String(((s.exists() && s.data()) || {}).csv || '').trim(); if (u !== csvUrl || !salesDocs) { csvUrl = u; poll(); } }, () => { if (!salesDocs) { setSales([]); setSync({ state: 'error', msg: 'The hub settings could not be read. Reload the page to try again.' }); } });
   setInterval(() => { if (!document.hidden) poll(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });

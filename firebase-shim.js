@@ -187,8 +187,6 @@ function enter() {
   const user = {
     me: async () => ({ id: me.uid, name: me.displayName || '', email: me.email || null, avatarUrl: me.photoURL || '', canEdit: isAdmin, isOwner: isAdmin }),
     id: async () => me.uid, canEdit: async () => isAdmin, isOwner: async () => isAdmin,
-    // the Training tab sends this to the Training Master sheet's script, which checks it with Google before answering
-    token: async fresh => me.getIdToken(!!fresh),
     profiles: async ids => { const out = {}; await Promise.all([].concat(ids).map(async i => { try { const s = await getDoc(doc(fs, 'profiles', i)); if (s.exists()) { const d = s.data() || {}; out[i] = { id: i, name: d.name || '', email: d.email || '', avatarUrl: d.avatarUrl || '' }; } } catch (e) {} })); return out; },
   };
   const downloads = { save: async ({ filename, data }) => { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = h('a', { href: url, download: filename || 'download' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000); return { status: 'saved' }; } };
@@ -196,7 +194,8 @@ function enter() {
   FB.use = n => Promise.resolve(ns[n] || null);
   const open = () => { window.claude.use = FB.use; (FB.q || []).splice(0).forEach(([n, r]) => r(ns[n] || null)); };
   // Load the Resources pages first, so a new agent's To-Do's hold applies from the first screen, but never wait more than 5 seconds for them.
-  Promise.race([loadContent(), new Promise(r => setTimeout(r, 5000))]).then(open, open);
+  if (FB.noContent) open();   // a page that has no Resources section (the leaderboard) opens straight away
+  else Promise.race([loadContent(), new Promise(r => setTimeout(r, 5000))]).then(open, open);
   onSnapshot(doc(fs, 'config', 'main'), s => { const u = String(((s.exists() && s.data()) || {}).csv || '').trim(); if (u !== csvUrl || !salesDocs) { csvUrl = u; poll(); } }, () => { if (!salesDocs) { setSales([]); setSync({ state: 'error', msg: 'The hub settings could not be read. Reload the page to try again.' }); } });
   setInterval(() => { if (!document.hidden) poll(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });

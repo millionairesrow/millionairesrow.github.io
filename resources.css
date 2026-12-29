@@ -308,3 +308,25 @@ button.cal-cell:hover{border-color:var(--brand2)}
   .rs-modal{padding:8px}
   .rs-metas{justify-content:flex-start}
 }
+
+/* Veteran script, from the Veteran Presentation Script doc: label lines, key lines, the said-if boxes, part banners, rep cues, highlights and pictures */
+.vs-lab{margin:18px 0 4px;font-size:.78em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0e3f73}
+.vs-paper .vs-lab strong{color:inherit}
+.vs-key{margin:12px 0;padding:9px 13px;border-left:4px solid #c9a22a;border-bottom:1.5px solid #c9a22a;border-radius:0 6px 6px 0;background:#fdf3d7}
+.vs-part{margin:22px 0;padding:10px 14px;border:1.5px solid #c9a22a;border-radius:6px;background:#fff2cc;text-align:center;font-weight:800;letter-spacing:.06em;color:#0e3f73}
+.vs-paper .vs-part strong{color:inherit}
+.vs-say{margin:10px 0 12px;padding:8px 13px;border-left:4px solid #0e3f73;border-radius:0 6px 6px 0}
+.vs-paper .vs-say p{margin:0 0 7px}
+.vs-paper .vs-say p:last-child,.vs-paper .vs-note p:last-child{margin-bottom:0}
+.vs-no{border-left-color:#c0392b}
+.vs-yes{border-left-color:#2e9e5b}
+.vs-if{border-left-color:#4a86c8;background:#eef5fc}
+.vs-opt{background:#f5f8fd}
+.vs-txt{border-left-color:#9aa3af;background:#f3f4f6}
+div.vs-note{margin:0 0 11px}
+.vs-paper .vs-note p{margin:0 0 4px}
+.vs-cue{color:#7a5c00}
+mark.vs-hl{color:inherit;padding:0 3px;border-radius:3px}
+.vs-paper mark.vs-hl strong{color:inherit}
+.vs-pic{margin:14px 0;text-align:center}
+.vs-pic img{display:inline-block;max-width:100%;height:auto;border:1px solid #c9d2dd;border-radius:6px;background:#fff}

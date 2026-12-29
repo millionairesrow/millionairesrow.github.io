@@ -187,6 +187,8 @@ function enter() {
   const user = {
     me: async () => ({ id: me.uid, name: me.displayName || '', email: me.email || null, avatarUrl: me.photoURL || '', canEdit: isAdmin, isOwner: isAdmin }),
     id: async () => me.uid, canEdit: async () => isAdmin, isOwner: async () => isAdmin,
+    // the Training tab sends this to the Training Master sheet's script, which checks it with Google before answering
+    token: async fresh => me.getIdToken(!!fresh),
     profiles: async ids => { const out = {}; await Promise.all([].concat(ids).map(async i => { try { const s = await getDoc(doc(fs, 'profiles', i)); if (s.exists()) { const d = s.data() || {}; out[i] = { id: i, name: d.name || '', email: d.email || '', avatarUrl: d.avatarUrl || '' }; } } catch (e) {} })); return out; },
   };
   const downloads = { save: async ({ filename, data }) => { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = h('a', { href: url, download: filename || 'download' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000); return { status: 'saved' }; } };

@@ -101,10 +101,11 @@ function drawSpot() {
 function drawBlocks() {
   const t = today(), td = S.sales.filter(s => s.d === t), sums = BLOCKS.map(() => [0, 0]), hr = ms => { const h = new Date(ms).getUTCHours(); return h < 3 ? h + 24 : h; };
   td.forEach(s => { const h = hr(s.t), i = BLOCKS.findIndex(b => h >= b[1] && h < b[2]); if (i >= 0) { sums[i][0] += s.amt; sums[i][1]++; } });
-  const max = Math.max(1, ...sums.map(x => x[0])), nowH = hr(nowNaive()), cur = BLOCKS.findIndex(b => nowH >= b[1] && nowH < b[2]), grid = $('bgrid');
-  if (grid.children.length !== BLOCKS.length) grid.replaceChildren(...BLOCKS.map(b => { const v = el('span', { class: 'v' }), f = el('i', {}), n = el('div', { class: 'blk' }, v, el('span', { class: 'col' }, f), el('small', {}, b[0])); n._p = { v, f }; return n; }));
-  [...grid.children].forEach((n, i) => { const [amt, cnt] = sums[i]; n.className = 'blk' + (i === cur ? ' now' : '') + (amt ? '' : ' zero'); n._p.v.textContent = amt ? usd(amt) : '–'; n._p.f.style.height = (amt ? Math.max(6, amt / max * 100) : 0) + '%'; n.setAttribute('aria-label', BLOCKS[i][0] + ': ' + usd(amt) + ' from ' + plural(cnt, 'sale')); });
-  const best = sums.reduce((x, v, i) => v[0] > sums[x][0] ? i : x, 0); $('b-sub').textContent = td.length ? 'Best block: ' + BLOCKS[best][0] + ' · ' + usd(sums[best][0]) : fmtDay(t) + ' · no sales yet';
+  const nowH = hr(nowNaive()), cur = BLOCKS.findIndex(b => nowH >= b[1] && nowH < b[2]), grid = $('bgrid'), total = td.reduce((x, s) => x + s.amt, 0);
+  if (grid.children.length !== BLOCKS.length + 1) grid.replaceChildren(...BLOCKS.map(b => b[0]).concat('Total').map(label => { const v = el('b', { class: 'v' }), n = el('div', { class: 'blk' }, el('small', {}, label), v); n._v = v; return n; }));
+  [...grid.children].forEach((n, i) => { if (i === BLOCKS.length) { n.className = 'blk total'; n._v.textContent = usd(total); n.setAttribute('aria-label', 'Total today: ' + usd(total) + ' from ' + plural(td.length, 'sale')); return; }
+    const [amt, cnt] = sums[i]; n.className = 'blk' + (i === cur ? ' now' : '') + (amt ? '' : ' zero'); n._v.textContent = amt ? usd(amt) : '$0'; n.setAttribute('aria-label', BLOCKS[i][0] + ': ' + usd(amt) + ' from ' + plural(cnt, 'sale')); });
+  $('b-sub').textContent = fmtDay(t);
 }
 let tickSig = '';
 function drawTicker() {

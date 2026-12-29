@@ -534,8 +534,14 @@ body.flash .side .logo,body.strike .side .logo,.logobox:hover .logo{filter:brigh
 .teamrow .btns{margin:0}
 .btn.danger{border-color:rgba(255,107,125,.5);color:#ff9aa5}
 .btn.danger:hover{background:rgba(255,107,125,.14)}
+/* the FST Training link (new-agent training) is drawn in gold so it stands out from the other links */
+.nav a.nav-acad{color:#f3cf7a;background:rgba(232,184,74,.12);box-shadow:inset 0 0 0 1.5px #e8b84a;font-weight:800}
+.nav a.nav-acad:hover{color:#1a1204;background:linear-gradient(180deg,#fff1c4,#e8b84a 60%,#b48a49)}
+.nav a.nav-acad svg{color:inherit}
+body[data-mode="day"] .nav a.nav-acad{color:#7a5510;background:rgba(214,166,62,.16);box-shadow:inset 0 0 0 1.5px #c79a34}
 </style>
 <link rel="stylesheet" href="resources.css">
+<link rel="stylesheet" href="training.css">
 </head>
 <body data-mode="midnight">
 <div class="shell">
@@ -559,6 +565,7 @@ body.flash .side .logo,body.strike .side .logo,.logobox:hover .logo{filter:brigh
 <script src="firebase-config.js"></script>
 <script>window.MR_FB={q:[]};window.claude={use:function(n){return new Promise(function(r){window.MR_FB.q.push([n,r])})}};</script>
 <script type="module" src="firebase-shim.js"></script>
+<script src="training.js"></script>
 <script>
 (()=>{'use strict';
 let S_MODE=null;const TZ='America/New_York',SHEET='1P6D-739i9IEGRm9vpL9Vdii4tSpriQ09aGS1ZZzD1oM',SHIFT=3*3600e3,DATA_START='2026-11-30';
@@ -622,13 +629,15 @@ const myEntry=()=>S.me.id?S.roster.find(r=>r.uid===S.me.id)||null:null;
 const myRep=()=>{const e=myEntry();return e?e.rep:null};
 const role=()=>S.me.admin?'admin':(myEntry()||{}).role||'guest';
 const priv=()=>S.me.admin||role()==='leader'||role()==='sublead';
-const canSee=k=>k==='admin'?!!S.me.admin:k==='team'?priv():true;
+const canSee=k=>k==='admin'?!!S.me.admin:k==='team'?priv():k==='training'?!!(window.TRN&&window.TRN.visible()):true;
 
 /* ---------- navigation ---------- */
-const ICON={dashboard:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',dailies:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0',team:'M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0m2-6a6 6 0 016 6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',help:'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.5-11.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5m0 3h.01'};
-const NAV=[['dashboard','Dashboard'],['dailies','Log Dailies'],['profile','Profile'],['team','Team'],['admin','Admin'],['help','Help / FAQ']];
+/* FST Training (Fast Start Training): the new-agent training site for every team. Opens in a new tab; shown even while a new agent is held on To-Do's */
+const ACADEMY='https://fst-training.web.app/';
+const ICON={academy:'M5 20 12 4l7 16M8 14h8',training:'M12 4 2 9l10 5 10-5zM6 11.500V16c2 2 10 2 12 0v-4.500',dashboard:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',dailies:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0',team:'M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0m2-6a6 6 0 016 6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',help:'M12 21a9 9 0 100-18 9 9 0 000 18zm-2.5-11.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5m0 3h.01'};
+const NAV=[['dashboard','Dashboard'],['training','Training'],['dailies','Log Dailies'],['profile','Profile'],['team','Team'],['admin','Admin'],['help','Help / FAQ']];
 let navSig='';
-function drawNav(){const sig=S.page+'|'+(S.me.admin?1:0)+'|'+(priv()?1:0)+(RES?'|'+RES.sig():''),boot=!navSig;if(sig!==navSig){navSig=sig;navEl.replaceChildren(...NAV.filter(n=>canSee(n[0])&&!(RES&&RES.locked())).map(([k,t])=>{const a=el('a',{href:'#'+k,'aria-current':S.page===k?'page':null});const s=sv('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'},sv('path',{d:ICON[k]}));a.append(s,t);return a}));if(RES)try{navEl.append(...RES.nav(S.page))}catch(e){}if(boot){navEl.classList.add('boot');setTimeout(()=>navEl.classList.remove('boot'),1400)}}
+function drawNav(){const sig=S.page+'|'+(S.me.admin?1:0)+'|'+(priv()?1:0)+(RES?'|'+RES.sig():''),boot=!navSig;if(sig!==navSig){navSig=sig;navEl.replaceChildren(...NAV.filter(n=>canSee(n[0])&&!(RES&&RES.locked())).map(([k,t])=>{const a=el('a',{href:'#'+k,'aria-current':S.page===k?'page':null});const s=sv('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'},sv('path',{d:ICON[k]}));a.append(s,t);return a}));navEl.append(el('a',{class:'nav-acad',href:ACADEMY,target:'_blank',rel:'noopener'},sv('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round'},sv('path',{d:ICON.academy})),'FST Training'));if(RES)try{navEl.append(...RES.nav(S.page))}catch(e){}if(boot){navEl.classList.add('boot');setTimeout(()=>navEl.classList.remove('boot'),1400)}}
  const last=S.sales[S.sales.length-1];
  footEl.replaceChildren(...[el('span',{class:'livechip'},el('i',{class:'live'}),'Live board'),el('span',{},S.me.admin?'Signed in as admin'+(myRep()?' · '+myRep():''):role()==='guest'?'Viewing team totals':'Signed in as '+(myRep()||'agent')),last?el('span',{},'Sales through ',el('b',{},last.id+' · '+fmtShort(last.d)+', '+fmtTime(last.t))):null].filter(Boolean))}
 function route(){const h=(location.hash||'').replace('#','');S.page=RES&&RES.pages.includes(h)?h:NAV.some(n=>n[0]===h)&&(canSee(h)||!S.booted||(h==='team'&&!S.loaded.roster))?h:'dashboard'}
@@ -648,7 +657,7 @@ function render(){const pos=new Map();main.querySelectorAll('[data-flip]').forEa
  if(RES&&RES.locked()&&S.page!=='todos'){S.page='todos';if(location.hash!=='#todos')location.hash='#todos'}
  drawNav();drawTools();drawTop();drawTicker();preEl.replaceChildren(...(S.page==='dashboard'?dashTop():[]));
  const out=[].concat((PAGES[S.page]||PAGES.dashboard)()).flat(Infinity).filter(Boolean);
- if(!(out.length&&out.length===main.children.length&&out.every((n,i)=>n===main.children[i])))main.replaceChildren(...out);flip(pos);runCounts()}
+ if(!(out.length&&out.length===main.children.length&&out.every((n,i)=>n===main.children[i])))main.replaceChildren(...out);flip(pos);runCounts();if(window.TRN)window.TRN.show(S.page)}
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function flip(pos){if(calm()||!pos.size)return;main.querySelectorAll('[data-flip]').forEach(r=>{const o=pos.get(r.dataset.flip);if(!o)return;const b=r.getBoundingClientRect(),dx=o[0]-b.left,dy=o[1]-b.top;if(Math.abs(dx)<2&&Math.abs(dy)<2)return;r.style.transition='none';r.style.transform='translate('+dx+'px,'+dy+'px)';r.style.zIndex=2;requestAnimationFrame(()=>requestAnimationFrame(()=>{r.style.transition='transform .65s cubic-bezier(.2,.8,.2,1)';r.style.transform=''}))})}
 function count(v,key){return el('span',{class:'num','data-to':v,'data-key':key},usd(S.shown.has(key)?S.shown.get(key):0))}
@@ -1091,6 +1100,15 @@ function selfCard(){const me=myEntry(),free=S.roster.filter(x=>!x.uid).sort((a,b
   if(!bolts.length)return;x.clearRect(0,0,W,H);x.lineJoin='round';x.lineCap='round';
   bolts=bolts.filter(b=>{const a=b.life*(.5+.5*Math.random());line(b.pts,b.w,a);b.forks.forEach(f=>line(f,b.w*.6,a*.7));b.life-=.055;return b.life>0});if(!bolts.length)x.clearRect(0,0,W,H)};
  requestAnimationFrame(tick)})();
+/* ---------- Training (training.js draws it; FST Training and the Training Master sheet decide who is in which week) ---------- */
+const trnHost=el('div',{id:'v-training'});
+PAGES.training=()=>[trnHost];
+window.RES_CTX=()=>({me:S.me.id,admin:!!S.me.real,adminView:!!S.me.admin,tab:S.page,retab:()=>{navSig='';paint(true)},go:k=>{location.hash='#'+k},toast:m=>toast(m),locked:()=>!!(RES&&RES.locked()),agents:()=>[],email:()=>''});
+window.HUB={train:async function train(extra,again){const cfg=window.RES_TRAINING||{},id=cfg.api||'';if(!/^AKfyc[A-Za-z0-9_-]{30,120}$/.test(id)||!S.user||!S.user.token)throw new Error('train-off');
+ let out=null;try{const res=await fetch('https://script.google.com/macros/s/'+id+'/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:await S.user.token(!!again),site:cfg.site||''},extra)),redirect:'follow',credentials:'omit',cache:'no-store'});out=await res.json()}catch(e){throw new Error('train-net')}
+ if(out&&out.ok===true&&out.train&&typeof out.train==='object')return out.train;
+ if(out&&out.error==='auth'&&!again)return train(extra,true);
+ throw new Error(out&&out.error==='not-allowed'?'train-no':'train-err')}};
 /* ---------- help ---------- */
 PAGES.help=()=>{const q=[['Where do the numbers come from?','Every sale your team posts in GroupMe is logged by the bot on the MILLIONAIRES ROW Sales Tracker sheet. The hub reads the Sales tab of that sheet. Nobody types sales into the hub.'],
  ['Why is my sale not showing yet?','A sale shows once it is on the sheet and the hub has picked it up. The hub checks the sheet by itself about once a minute, and Google can take up to 5 minutes to pass a new sale along. Deals sitting on the Review tab are waiting on a decision and are not counted.'],
@@ -1150,7 +1168,8 @@ async function init(){route();render();
  if(!db){S.noDb=true;render();return}
  setTimeout(()=>{if(!S.loaded.sales){S.slow=true;paint()}},10000);
  subscribe();render();if(HOOK.boot)HOOK.boot();
- setInterval(()=>paint(),60000)}
+ if(window.TRN)window.TRN.sync();
+ setInterval(()=>{if(window.TRN)window.TRN.sync();paint()},60000)}
 init();
 })();
 </script>
